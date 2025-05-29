@@ -6,6 +6,10 @@
   import Textarea from "$lib/components/ui/textarea.svelte";
   import Select from "$lib/components/ui/select.svelte";
   import SelectItem from "$lib/components/ui/select-item.svelte";
+  import { enhance } from "$app/forms";
+  import type { ActionData } from "./$types";
+
+  const form = $props<{ form?: ActionData }>();
 
   // Form state
   let formData = {
@@ -18,14 +22,6 @@
     fundingType: "",
     message: "",
   };
-
-  // Handle form submission
-  function handleSubmit(e: SubmitEvent) {
-    e.preventDefault();
-    // Handle form submission here
-    console.log("Form submitted:", formData);
-    // You would typically send this to your backend
-  }
 
   // Handle input changes
   function handleInputChange(field: string, value: string) {
@@ -63,13 +59,26 @@
               </p>
             </div>
             <div class="px-6 pb-6">
-              <form on:submit={handleSubmit} class="space-y-6">
+              <form method="POST" use:enhance class="space-y-6">
+                {#if form?.error}
+                  <div class="p-3 bg-red-100 text-red-700 rounded-md">
+                    {form.error}
+                  </div>
+                {/if}
+                
+                {#if form?.success}
+                  <div class="p-3 bg-green-100 text-green-700 rounded-md">
+                    {form.message}
+                  </div>
+                {/if}
+
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Label for="firstName">First Name *</Label>
                     <Input
                       id="firstName"
-                      value={formData.firstName}
+                      name="firstName"
+                      value={form?.data?.firstName || formData.firstName}
                       required
                       on:input={(e) => handleInputChange("firstName", e.currentTarget.value)}
                     />
@@ -78,7 +87,8 @@
                     <Label for="lastName">Last Name *</Label>
                     <Input
                       id="lastName"
-                      value={formData.lastName}
+                      name="lastName"
+                      value={form?.data?.lastName || formData.lastName}
                       required
                       on:input={(e) => handleInputChange("lastName", e.currentTarget.value)}
                     />
@@ -90,8 +100,9 @@
                     <Label for="email">Email *</Label>
                     <Input
                       id="email"
+                      name="email"
                       type="email"
-                      value={formData.email}
+                      value={form?.data?.email || formData.email}
                       required
                       on:input={(e) => handleInputChange("email", e.currentTarget.value)}
                     />
@@ -100,8 +111,9 @@
                     <Label for="phone">Phone Number</Label>
                     <Input
                       id="phone"
+                      name="phone"
                       type="tel"
-                      value={formData.phone}
+                      value={form?.data?.phone || formData.phone}
                       on:input={(e) => handleInputChange("phone", e.currentTarget.value)}
                     />
                   </div>
@@ -111,7 +123,8 @@
                   <Label for="company">Company Name *</Label>
                   <Input
                     id="company"
-                    value={formData.company}
+                    name="company"
+                    value={form?.data?.company || formData.company}
                     required
                     on:input={(e) => handleInputChange("company", e.currentTarget.value)}
                   />
@@ -122,7 +135,8 @@
                     <Label for="revenue">Annual Revenue</Label>
                     <Select 
                       id="revenue" 
-                      value={formData.revenue}
+                      name="revenue"
+                      value={form?.data?.revenue || formData.revenue}
                       placeholder="Select revenue range"
                       onValueChange={(value: string) => handleInputChange("revenue", value)}
                     >
@@ -137,7 +151,8 @@
                     <Label for="fundingType">Funding Type Needed</Label>
                     <Select 
                       id="fundingType" 
-                      value={formData.fundingType}
+                      name="fundingType"
+                      value={form?.data?.fundingType || formData.fundingType}
                       placeholder="Select funding type"
                       onValueChange={(value: string) => handleInputChange("fundingType", value)}
                     >
@@ -155,8 +170,9 @@
                   <Label for="message">Tell us about your funding needs</Label>
                   <Textarea
                     id="message"
+                    name="message"
                     rows={4}
-                    value={formData.message}
+                    value={form?.data?.message || formData.message}
                     placeholder="Describe your business goals and funding requirements..."
                     on:input={(e) => handleInputChange("message", e.currentTarget.value)}
                   />
