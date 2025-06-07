@@ -32,6 +32,32 @@ export enum CreditScore {
   POOR = 'poor'
 }
 
+export enum NegativeMarks {
+  NONE = 'none',
+  COLLECTIONS = 'collections',
+  BANKRUPTCY = 'bankruptcy',
+  REPOSSESSION = 'repossession',
+  FORECLOSURE = 'foreclosure',
+  MULTIPLE = 'multiple'
+}
+
+export enum CreditLimits {
+  UNDER_10K = 'under-10k',
+  RANGE_10K_25K = '10k-25k',
+  RANGE_25K_50K = '25k-50k',
+  RANGE_50K_100K = '50k-100k',
+  RANGE_100K_250K = '100k-250k',
+  OVER_250K = 'over-250k'
+}
+
+export enum CreditUtilization {
+  RANGE_0_5 = '0-5',
+  RANGE_5_25 = '5-25',
+  RANGE_25_49 = '25-49',
+  RANGE_50_74 = '50-74',
+  RANGE_75_100 = '75-100'
+}
+
 export enum SubmissionStatus {
   PENDING = 'pending',
   REVIEWING = 'reviewing',
@@ -57,6 +83,9 @@ export interface ISubmission extends Document {
 
   // Credit Information
   creditScore?: CreditScore;
+  negativeMarks?: NegativeMarks;
+  creditLimits?: CreditLimits;
+  creditUtilization?: CreditUtilization;
 
   // Metadata
   status: SubmissionStatus;
@@ -129,6 +158,21 @@ const submissionSchema = new Schema<ISubmission>({
   creditScore: {
     type: String,
     enum: Object.values(CreditScore),
+    required: false
+  },
+  negativeMarks: {
+    type: String,
+    enum: Object.values(NegativeMarks),
+    required: false
+  },
+  creditLimits: {
+    type: String,
+    enum: Object.values(CreditLimits),
+    required: false
+  },
+  creditUtilization: {
+    type: String,
+    enum: Object.values(CreditUtilization),
     required: false
   },
 
@@ -229,6 +273,44 @@ submissionSchema.methods.getRevenueDisplay = function(this: ISubmission): string
     [RevenueRange.RANGE_10M_PLUS]: '$10M+'
   };
   return this.revenue ? revenueLabels[this.revenue as RevenueRange] : 'Not provided';
+};
+
+// Method to get negative marks display text
+submissionSchema.methods.getNegativeMarksDisplay = function(this: ISubmission): string {
+  const negativeMarksLabels = {
+    [NegativeMarks.NONE]: 'No negative marks',
+    [NegativeMarks.COLLECTIONS]: 'Collections',
+    [NegativeMarks.BANKRUPTCY]: 'Bankruptcy',
+    [NegativeMarks.REPOSSESSION]: 'Repossession',
+    [NegativeMarks.FORECLOSURE]: 'Foreclosure',
+    [NegativeMarks.MULTIPLE]: 'Multiple issues'
+  };
+  return this.negativeMarks ? negativeMarksLabels[this.negativeMarks as NegativeMarks] : 'Not provided';
+};
+
+// Method to get credit limits display text
+submissionSchema.methods.getCreditLimitsDisplay = function(this: ISubmission): string {
+  const creditLimitsLabels = {
+    [CreditLimits.UNDER_10K]: 'Under $10,000',
+    [CreditLimits.RANGE_10K_25K]: '$10,000 - $25,000',
+    [CreditLimits.RANGE_25K_50K]: '$25,000 - $50,000',
+    [CreditLimits.RANGE_50K_100K]: '$50,000 - $100,000',
+    [CreditLimits.RANGE_100K_250K]: '$100,000 - $250,000',
+    [CreditLimits.OVER_250K]: 'Over $250,000'
+  };
+  return this.creditLimits ? creditLimitsLabels[this.creditLimits as CreditLimits] : 'Not provided';
+};
+
+// Method to get credit utilization display text
+submissionSchema.methods.getCreditUtilizationDisplay = function(this: ISubmission): string {
+  const creditUtilizationLabels = {
+    [CreditUtilization.RANGE_0_5]: '0% - 5%',
+    [CreditUtilization.RANGE_5_25]: '5% - 25%',
+    [CreditUtilization.RANGE_25_49]: '25% - 49%',
+    [CreditUtilization.RANGE_50_74]: '50% - 74%',
+    [CreditUtilization.RANGE_75_100]: '75% - 100%'
+  };
+  return this.creditUtilization ? creditUtilizationLabels[this.creditUtilization as CreditUtilization] : 'Not provided';
 };
 
 // Static method to find submissions by status

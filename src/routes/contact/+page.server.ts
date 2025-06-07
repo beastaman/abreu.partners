@@ -16,6 +16,9 @@ export const actions: Actions = {
 		const fundingType = formData.get('fundingType')?.toString();
 		const message = formData.get('message')?.toString();
 		const creditScore = formData.get('creditScore')?.toString();
+		const negativeMarks = formData.get('negativeMarks')?.toString();
+		const creditLimits = formData.get('creditLimits')?.toString();
+		const creditUtilization = formData.get('creditUtilization')?.toString();
 		
 		// Check if this is an update (submission ID provided) or new submission
 		const submissionId = formData.get('submissionId')?.toString();
@@ -25,6 +28,17 @@ export const actions: Actions = {
 			if (submissionId) {
 				// Update existing submission
 				console.log(`Updating submission ${submissionId} with step: ${stepType}`);
+				
+				// First verify submission exists
+				const existingSubmission = await Submission.findById(submissionId);
+				if (!existingSubmission) {
+					console.error(`Submission ${submissionId} not found - possible network issue on initial creation`);
+					return fail(400, {
+						error: 'Session expired or initial submission failed. Please restart the application.',
+						resetForm: true,
+						data: { submissionId }
+					});
+				}
 				
 				const updateData: any = {};
 				
@@ -38,6 +52,9 @@ export const actions: Actions = {
 				if (fundingType) updateData.fundingType = fundingType;
 				if (message) updateData.message = message;
 				if (creditScore) updateData.creditScore = creditScore;
+				if (negativeMarks) updateData.negativeMarks = negativeMarks;
+				if (creditLimits) updateData.creditLimits = creditLimits;
+				if (creditUtilization) updateData.creditUtilization = creditUtilization;
 				
 				// Update the submission
 				const updatedSubmission = await Submission.findByIdAndUpdate(
@@ -50,8 +67,8 @@ export const actions: Actions = {
 				);
 				
 				if (!updatedSubmission) {
-					return fail(404, {
-						error: 'Submission not found',
+					return fail(500, {
+						error: 'Failed to update submission. Please try again.',
 						data: { submissionId }
 					});
 				}
@@ -105,7 +122,7 @@ export const actions: Actions = {
 			console.error('Database error:', error);
 			return fail(500, {
 				error: 'Failed to save submission',
-				data: { firstName, lastName, email, phone, company, revenue, fundingType, message, creditScore }
+				data: { firstName, lastName, email, phone, company, revenue, fundingType, message, creditScore, negativeMarks, creditLimits, creditUtilization }
 			});
 		}
 	}

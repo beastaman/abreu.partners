@@ -20,6 +20,9 @@
     fundingType: "",
     message: "",
     creditScore: "",
+    negativeMarks: "",
+    creditLimits: "",
+    creditUtilization: "",
   });
 
   // Quiz state
@@ -31,6 +34,11 @@
   let showSuccessMessage = $state(false);
   let showErrorMessage = $state(false);
   let errorMessage = $state('');
+  
+  // Request state management
+  let pendingRequest = $state(false);
+  let retryCount = $state(0);
+  const maxRetries = 3;
 
   // Define questions structure
   const questions = [
@@ -131,6 +139,65 @@
           { value: 'poor', label: 'Poor (Below 600)', description: 'Well below average credit' }
         ]
       }
+    },
+    {
+      id: 'negativeMarks',
+      title: "Do you have any negative marks on your credit report?",
+      subtitle: "This information helps us match you with the most suitable lenders.",
+      type: 'single-choice',
+      field: {
+        id: 'negativeMarks',
+        label: 'Negative Credit Marks',
+        type: 'radio',
+        required: true,
+        options: [
+          { value: 'none', label: 'No negative marks', description: 'Clean credit history' },
+          { value: 'collections', label: 'Collections', description: 'Accounts sent to collection agencies' },
+          { value: 'bankruptcy', label: 'Bankruptcy', description: 'Chapter 7 or Chapter 13 bankruptcy' },
+          { value: 'repossession', label: 'Repossession', description: 'Vehicle or property repossession' },
+          { value: 'foreclosure', label: 'Foreclosure', description: 'Home foreclosure' },
+          { value: 'multiple', label: 'Multiple issues', description: 'More than one type of negative mark' }
+        ]
+      }
+    },
+    {
+      id: 'creditLimits',
+      title: "What are your total personal credit limits?",
+      subtitle: "This includes all credit cards and personal lines of credit combined.",
+      type: 'single-choice',
+      field: {
+        id: 'creditLimits',
+        label: 'Total Credit Limits',
+        type: 'radio',
+        required: true,
+        options: [
+          { value: 'under-10k', label: 'Under $10,000', description: 'Limited available credit' },
+          { value: '10k-25k', label: '$10,000 - $25,000', description: 'Low to moderate credit limits' },
+          { value: '25k-50k', label: '$25,000 - $50,000', description: 'Moderate credit limits' },
+          { value: '50k-100k', label: '$50,000 - $100,000', description: 'Good credit limits' },
+          { value: '100k-250k', label: '$100,000 - $250,000', description: 'High credit limits' },
+          { value: 'over-250k', label: 'Over $250,000', description: 'Very high credit limits' }
+        ]
+      }
+    },
+    {
+      id: 'creditUtilization',
+      title: "What is your personal credit utilization?",
+      subtitle: "Credit utilization is the percentage of your available credit that you're using.",
+      type: 'single-choice',
+      field: {
+        id: 'creditUtilization',
+        label: 'Credit Utilization Range',
+        type: 'radio',
+        required: true,
+        options: [
+          { value: '0-5', label: '0% - 5%', description: 'Excellent utilization ratio' },
+          { value: '5-25', label: '5% - 25%', description: 'Good utilization ratio' },
+          { value: '25-49', label: '25% - 49%', description: 'Fair utilization ratio' },
+          { value: '50-74', label: '50% - 74%', description: 'High utilization ratio' },
+          { value: '75-100', label: '75% - 100%', description: 'Very high utilization ratio' }
+        ]
+      }
     }
   ];
 
@@ -142,7 +209,12 @@
   // Handle form submission with enhance
   function handleEnhanceSubmit() {
     return async ({ result, update }: { result: any, update: any }) => {
+      pendingRequest = false;
+      
       if (result.type === 'success' && result.data) {
+        // Reset retry count on success
+        retryCount = 0;
+        
         // Store the submission ID from the response
         if (result.data.submissionId) {
           submissionId = result.data.submissionId;
@@ -159,10 +231,32 @@
           showSuccessMessage = true;
         }
       } else if (result.type === 'failure') {
-        // Handle submission errors
         console.error('Submission failed:', result.data);
-        showErrorMessage = true;
-        errorMessage = result.data?.error || 'An error occurred during submission';
+        
+        // Check if server says to reset form (submission not found)
+        if (result.data?.resetForm) {
+          console.log('Server requested form reset - clearing submission state');
+          submissionId = null;
+          currentQuestion = 0;
+          showErrorMessage = true;
+          errorMessage = result.data.error || 'Please restart your application.';
+        } else {
+          // Regular error - show message and allow retry
+          showErrorMessage = true;
+          errorMessage = result.data?.error || 'An error occurred during submission';
+          
+          // Auto-retry for network errors (but not validation errors)
+          if (result.status >= 500 && retryCount < maxRetries) {
+            retryCount++;
+            console.log(`Auto-retrying submission (attempt ${retryCount}/${maxRetries})`);
+            setTimeout(() => {
+              if (!pendingRequest) {
+                handleContinue();
+              }
+            }, 2000 * retryCount); // Exponential backoff
+            return;
+          }
+        }
       }
       
       // Always update the form state
@@ -173,6 +267,12 @@
 
   // Handle continue button click - triggers form submission
   function handleContinue() {
+    // Prevent concurrent requests
+    if (pendingRequest || isSubmitting) {
+      console.log('Request already in progress, ignoring click');
+      return;
+    }
+    
     // Clear any previous error messages
     showErrorMessage = false;
     errorMessage = '';
@@ -204,8 +304,9 @@
       return;
     }
 
-    // Set submitting state and trigger form submission
+    // Set submitting and pending state
     isSubmitting = true;
+    pendingRequest = true;
     console.log('Triggering form submission...');
     
     // Submit the form programmatically
@@ -250,7 +351,7 @@
                 </div>
                 {#if currentQuestion > 0}
                   <div class="text-sm text-slate-500">
-                    {currentQuestion} of {questions.length - 1}
+                    {currentQuestion + 1} of {questions.length}
                   </div>
                 {/if}
               </div>
@@ -304,7 +405,16 @@
                   <div class="mt-8">
                     <button
                       type="button"
-                      on:click={() => { showSuccessMessage = false; currentQuestion = 0; submissionId = null; Object.keys(formData).forEach(key => formData[key as keyof typeof formData] = ''); }}
+                      on:click={() => { 
+                        showSuccessMessage = false; 
+                        currentQuestion = 0; 
+                        submissionId = null; 
+                        retryCount = 0;
+                        pendingRequest = false;
+                        showErrorMessage = false;
+                        errorMessage = '';
+                        Object.keys(formData).forEach(key => formData[key as keyof typeof formData] = ''); 
+                      }}
                       class="inline-flex items-center px-6 py-3 border border-slate-300 text-base font-medium rounded-md text-slate-700 bg-white hover:bg-slate-50 transition-colors"
                     >
                       Submit Another Application
@@ -433,7 +543,11 @@
                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                          </svg>
-                         Submitting...
+                         {#if retryCount > 0}
+                           Retrying... ({retryCount}/{maxRetries})
+                         {:else}
+                           Submitting...
+                         {/if}
                        {:else if currentQuestion < questions.length - 1}
                          Continue
                          <svg class="w-5 h-5 ml-2 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
