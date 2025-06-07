@@ -26,7 +26,7 @@
           
           <h1 class="text-4xl font-extrabold text-white sm:text-5xl lg:text-7xl leading-tight">
             Business Funding
-            <span class="text-green-400 block">From Any One</span>
+            <span class="text-green-400 block">For Any One</span>
           </h1>
           
           <p class="mt-6 text-xl text-blue-100 leading-8 max-w-2xl">

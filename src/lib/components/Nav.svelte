@@ -57,7 +57,7 @@
     <div class="flex justify-between items-center h-16">
       <div class="flex items-center">
         <a href="/" class="text-2xl font-bold text-slate-900">
-          PE Consulting
+          Abreu & Partners
         </a>
       </div>
       <div class="hidden md:block">
