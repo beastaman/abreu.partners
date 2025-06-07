@@ -612,7 +612,7 @@
 
           <div class="border-0 shadow-lg bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg">
             <div class="p-6">
-              <h3 class="text-lg font-semibold text-slate-900 mb-4">Why Choose PE Consulting?</h3>
+              <h3 class="text-lg font-semibold text-slate-900 mb-4">Why Choose Abreu & Partners?</h3>
               <ul class="space-y-3 text-sm text-slate-700">
                 <li class="flex items-center">
                   <div class="w-2 h-2 bg-blue-600 rounded-full mr-3"></div>

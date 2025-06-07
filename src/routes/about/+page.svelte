@@ -9,7 +9,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="text-center">
         <h1 class="text-4xl font-bold text-slate-900 sm:text-5xl lg:text-6xl">
-          About <span class="text-blue-600">PE Consulting</span>
+          About <span class="text-blue-600">Abreu & Partners</span>
         </h1>
         <p class="mt-6 text-xl text-slate-600 max-w-3xl mx-auto">
           Empowering entrepreneurs and business owners with strategic funding solutions since our inception. Your
@@ -24,7 +24,7 @@
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="prose prose-lg max-w-none">
         <p class="text-xl text-slate-700 leading-8 mb-8">
-          At PE Consulting, we specialize in helping entrepreneurs and business owners access the capital they need
+          At Abreu & Partners, we specialize in helping entrepreneurs and business owners access the capital they need
           to launch, grow, and scale their companies. Since our inception, we've proudly serviced 
           <strong class="text-blue-600">162 clients</strong>, securing critical funding for both new ventures
           and expanding businesses across a wide range of industries.
@@ -50,7 +50,7 @@
 
         <h2 class="text-3xl font-bold text-slate-900 mt-12 mb-6">Our Mission</h2>
         <p class="text-lg text-slate-700 leading-8 mb-8">
-          At PE Consulting, our mission is clear: position businesses for long-term financial success by navigating
+          At Abreu & Partners, our mission is clear: position businesses for long-term financial success by navigating
           the funding landscape on their behalf. With experience, tenacity, and a deep understanding of the
           financial market, we empower business owners to unlock their next level of potential—no matter the
           challenge.

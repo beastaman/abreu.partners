@@ -4,7 +4,7 @@
 </script>
 
 <svelte:head>
-  <title>Get Business Funding Fast | PE Consulting - 0% Interest Available</title>
+  <title>Get Business Funding Fast | Abreu & Partners - 0% Interest Available</title>
   <meta name="description" content="Secure business funding from $150K to $10M revenue. 162+ clients funded with 0% interest options. Get approved for business credit, lines of credit, and growth capital." />
 </svelte:head>
 
@@ -225,7 +225,7 @@
             </div>
           </div>
           <p class="text-slate-700 mb-6 italic">
-            "PE Consulting got my cannabis dispensary $250K when every bank said no. The 0% interest for 12 months saved me thousands."
+            "Abreu & Partners got my cannabis dispensary $250K when every bank said no. The 0% interest for 12 months saved me thousands."
           </p>
           <div class="flex items-center">
             <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
@@ -248,7 +248,7 @@
             </div>
           </div>
           <p class="text-slate-700 mb-6 italic">
-            "Approved for $150K in just 2 days! My tech startup needed capital fast and PE Consulting delivered when time was critical."
+            "Approved for $150K in just 2 days! My tech startup needed capital fast and Abreu & Partners delivered when time was critical."
           </p>
           <div class="flex items-center">
             <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
@@ -271,7 +271,7 @@
             </div>
           </div>
           <p class="text-slate-700 mb-6 italic">
-            "Other consultants wanted $10K upfront. PE Consulting got results first, then got paid. That's confidence in their service."
+            "Other consultants wanted $10K upfront. Abreu & Partners got results first, then got paid. That's confidence in their service."
           </p>
           <div class="flex items-center">
             <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
@@ -418,7 +418,7 @@
       </h2>
       
       <p class="text-xl text-slate-300 mb-8">
-        Join 162+ successful business owners who chose PE Consulting as their funding partner.
+        Join 162+ successful business owners who chose Abreu & Partners as their funding partner.
       </p>
       
       <div class="flex flex-col sm:flex-row gap-4 justify-center">

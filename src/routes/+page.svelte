@@ -62,7 +62,7 @@
   <section class="py-20 bg-white">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="text-center">
-        <h2 class="text-3xl font-bold text-slate-900 sm:text-4xl">Why Choose PE Consulting?</h2>
+        <h2 class="text-3xl font-bold text-slate-900 sm:text-4xl">Why Choose Abreu & Partners?</h2>
         <p class="mt-4 text-xl text-slate-600">Strategic funding solutions tailored to your business needs</p>
       </div>
       <div class="mt-16 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
