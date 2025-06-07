@@ -1,0 +1,250 @@
+import mongoose, { Schema, Document } from 'mongoose';
+import { env } from '$env/dynamic/private';
+
+// Connect to MongoDB
+mongoose.connect(env.MONGODB_URI)
+    .then(() => console.log('Connected to MongoDB'))
+    .catch((err: Error) => console.error('MongoDB connection error:', err));
+
+// Enum types for better type safety
+export enum RevenueRange {
+  RANGE_150K_500K = '150k-500k',
+  RANGE_500K_1M = '500k-1m',
+  RANGE_1M_5M = '1m-5m',
+  RANGE_5M_10M = '5m-10m',
+  RANGE_10M_PLUS = '10m+'
+}
+
+export enum FundingType {
+  CREDIT_CARDS = 'credit-cards',
+  LINE_OF_CREDIT = 'line-of-credit',
+  EQUIPMENT = 'equipment',
+  WORKING_CAPITAL = 'working-capital',
+  GROWTH_CAPITAL = 'growth-capital',
+  NOT_SURE = 'not-sure'
+}
+
+export enum CreditScore {
+  EXCELLENT = 'excellent',
+  VERY_GOOD = 'very-good',
+  GOOD = 'good',
+  FAIR = 'fair',
+  POOR = 'poor'
+}
+
+export enum SubmissionStatus {
+  PENDING = 'pending',
+  REVIEWING = 'reviewing',
+  CONTACTED = 'contacted',
+  QUALIFIED = 'qualified',
+  DISQUALIFIED = 'disqualified',
+  CLOSED = 'closed'
+}
+
+// Interface for the Submission document
+export interface ISubmission extends Document {
+  // Personal Information
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone?: string;
+
+  // Company Information  
+  company: string;
+  revenue?: RevenueRange;
+  fundingType?: FundingType;
+  message?: string;
+
+  // Credit Information
+  creditScore?: CreditScore;
+
+  // Metadata
+  status: SubmissionStatus;
+  submittedAt: Date;
+  updatedAt: Date;
+  ipAddress?: string;
+  userAgent?: string;
+  source?: string;
+
+  // Internal tracking
+  assignedTo?: string;
+  notes?: string[];
+  followUpDate?: Date;
+  estimatedFundingAmount?: number;
+}
+
+// Create the schema
+const submissionSchema = new Schema<ISubmission>({
+  // Personal Information - Required
+  firstName: {
+    type: String,
+    required: [true, 'First name is required'],
+    trim: true,
+    maxlength: [50, 'First name cannot exceed 50 characters']
+  },
+  lastName: {
+    type: String,
+    required: [true, 'Last name is required'],
+    trim: true,
+    maxlength: [50, 'Last name cannot exceed 50 characters']
+  },
+  email: {
+    type: String,
+    required: [true, 'Email is required'],
+    trim: true,
+    lowercase: true,
+    match: [/^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/, 'Please enter a valid email'],
+    maxlength: [100, 'Email cannot exceed 100 characters']
+  },
+  phone: {
+    type: String,
+    trim: true,
+    maxlength: [20, 'Phone number cannot exceed 20 characters']
+  },
+
+  // Company Information - Required
+  company: {
+    type: String,
+    required: [true, 'Company name is required'],
+    trim: true,
+    maxlength: [100, 'Company name cannot exceed 100 characters']
+  },
+  revenue: {
+    type: String,
+    enum: Object.values(RevenueRange),
+    required: false
+  },
+  fundingType: {
+    type: String,
+    enum: Object.values(FundingType),
+    required: false
+  },
+  message: {
+    type: String,
+    trim: true,
+    maxlength: [1000, 'Message cannot exceed 1000 characters']
+  },
+
+  // Credit Information
+  creditScore: {
+    type: String,
+    enum: Object.values(CreditScore),
+    required: false
+  },
+
+  // Metadata
+  status: {
+    type: String,
+    enum: Object.values(SubmissionStatus),
+    default: SubmissionStatus.PENDING,
+    required: true
+  },
+  submittedAt: {
+    type: Date,
+    default: Date.now,
+    required: true
+  },
+  updatedAt: {
+    type: Date,
+    default: Date.now,
+    required: true
+  },
+  ipAddress: {
+    type: String,
+    maxlength: [45, 'IP address invalid'] // IPv6 max length
+  },
+  userAgent: {
+    type: String,
+    maxlength: [500, 'User agent string too long']
+  },
+  source: {
+    type: String,
+    maxlength: [50, 'Source cannot exceed 50 characters'],
+    default: 'website'
+  },
+
+  // Internal tracking
+  assignedTo: {
+    type: String,
+    maxlength: [100, 'Assigned to field cannot exceed 100 characters']
+  },
+  notes: [{
+    type: String,
+    maxlength: [500, 'Each note cannot exceed 500 characters']
+  }],
+  followUpDate: {
+    type: Date
+  },
+  estimatedFundingAmount: {
+    type: Number,
+    min: [0, 'Funding amount cannot be negative'],
+    max: [100000000, 'Funding amount too large'] // $100M max
+  }
+}, {
+  timestamps: true, // Automatically manages createdAt and updatedAt
+  collection: 'submissions'
+});
+
+// Indexes for better query performance
+submissionSchema.index({ email: 1 });
+submissionSchema.index({ company: 1 });
+submissionSchema.index({ status: 1 });
+submissionSchema.index({ submittedAt: -1 });
+submissionSchema.index({ assignedTo: 1 });
+
+// Compound indexes
+submissionSchema.index({ status: 1, submittedAt: -1 });
+submissionSchema.index({ email: 1, company: 1 });
+
+// Pre-save middleware to update the updatedAt field
+submissionSchema.pre('save', function(this: ISubmission, next: () => void) {
+  this.updatedAt = new Date();
+  next();
+});
+
+// Virtual for full name
+submissionSchema.virtual('fullName').get(function(this: ISubmission) {
+  return `${this.firstName} ${this.lastName}`;
+});
+
+// Method to get credit score display text
+submissionSchema.methods.getCreditScoreDisplay = function(this: ISubmission): string {
+  const creditScoreLabels = {
+    [CreditScore.EXCELLENT]: 'Excellent (750+)',
+    [CreditScore.VERY_GOOD]: 'Very Good (700-749)',
+    [CreditScore.GOOD]: 'Good (650-699)',
+    [CreditScore.FAIR]: 'Fair (600-649)',
+    [CreditScore.POOR]: 'Poor (Below 600)'
+  };
+  return this.creditScore ? creditScoreLabels[this.creditScore as CreditScore] : 'Not provided';
+};
+
+// Method to get revenue display text
+submissionSchema.methods.getRevenueDisplay = function(this: ISubmission): string {
+  const revenueLabels = {
+    [RevenueRange.RANGE_150K_500K]: '$150K - $500K',
+    [RevenueRange.RANGE_500K_1M]: '$500K - $1M',
+    [RevenueRange.RANGE_1M_5M]: '$1M - $5M',
+    [RevenueRange.RANGE_5M_10M]: '$5M - $10M',
+    [RevenueRange.RANGE_10M_PLUS]: '$10M+'
+  };
+  return this.revenue ? revenueLabels[this.revenue as RevenueRange] : 'Not provided';
+};
+
+// Static method to find submissions by status
+submissionSchema.statics.findByStatus = function(status: SubmissionStatus) {
+  return this.find({ status }).sort({ submittedAt: -1 });
+};
+
+// Static method to find recent submissions
+submissionSchema.statics.findRecent = function(days: number = 7) {
+  const cutoffDate = new Date();
+  cutoffDate.setDate(cutoffDate.getDate() - days);
+  return this.find({ submittedAt: { $gte: cutoffDate } }).sort({ submittedAt: -1 });
+};
+
+// Create and export the model
+export const Submission = mongoose.models.Submission || mongoose.model<ISubmission>('Submission', submissionSchema);
+
+// Type export for use in other files
+export type SubmissionType = ISubmission;

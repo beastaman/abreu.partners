@@ -1,10 +1,12 @@
 import { fail } from '@sveltejs/kit';
-import type { Actions } from './$types';
+import type { Actions } from './$types'; 
+import { Submission } from '$lib/server/models';
 
 export const actions: Actions = {
-	default: async ({ request }) => {
+	default: async ({ request, getClientAddress }) => {
 		const formData = await request.formData();
 		
+		// Extract all possible form fields
 		const firstName = formData.get('firstName')?.toString();
 		const lastName = formData.get('lastName')?.toString();
 		const email = formData.get('email')?.toString();
@@ -13,30 +15,98 @@ export const actions: Actions = {
 		const revenue = formData.get('revenue')?.toString();
 		const fundingType = formData.get('fundingType')?.toString();
 		const message = formData.get('message')?.toString();
+		const creditScore = formData.get('creditScore')?.toString();
 		
-		// Log the form data
-		console.log({
-			firstName,
-			lastName,
-			email,
-			phone,
-			company,
-			revenue,
-			fundingType,
-			message
-		});
+		// Check if this is an update (submission ID provided) or new submission
+		const submissionId = formData.get('submissionId')?.toString();
+		const stepType = formData.get('stepType')?.toString() || 'initial';
 		
-		// You could add validation here
-		if (!firstName || !lastName || !email || !company) {
-			return fail(400, {
-				error: 'Required fields are missing',
-				data: { firstName, lastName, email, phone, company, revenue, fundingType, message }
+		try {
+			if (submissionId) {
+				// Update existing submission
+				console.log(`Updating submission ${submissionId} with step: ${stepType}`);
+				
+				const updateData: any = {};
+				
+				// Add fields that are present
+				if (firstName) updateData.firstName = firstName;
+				if (lastName) updateData.lastName = lastName;
+				if (email) updateData.email = email;
+				if (phone) updateData.phone = phone;
+				if (company) updateData.company = company;
+				if (revenue) updateData.revenue = revenue;
+				if (fundingType) updateData.fundingType = fundingType;
+				if (message) updateData.message = message;
+				if (creditScore) updateData.creditScore = creditScore;
+				
+				// Update the submission
+				const updatedSubmission = await Submission.findByIdAndUpdate(
+					submissionId,
+					{ 
+						...updateData,
+						updatedAt: new Date()
+					},
+					{ new: true }
+				);
+				
+				if (!updatedSubmission) {
+					return fail(404, {
+						error: 'Submission not found',
+						data: { submissionId }
+					});
+				}
+				
+				console.log('Submission updated successfully:', updatedSubmission._id);
+				
+				return {
+					success: true,
+					message: `Step ${stepType} updated successfully`,
+					submissionId: updatedSubmission._id.toString()
+				};
+				
+			} else {
+				// Create new submission (initial form step)
+				console.log('Creating new submission...');
+				
+				// Validate required fields for initial submission
+				if (!firstName || !lastName || !email || !company) {
+					return fail(400, {
+						error: 'Required fields are missing',
+						data: { firstName, lastName, email, phone, company, revenue, fundingType, message }
+					});
+				}
+				
+				// Create new submission
+				const newSubmission = new Submission({
+					firstName,
+					lastName,
+					email,
+					phone: phone || undefined,
+					company,
+					revenue: revenue || undefined,
+					fundingType: fundingType || undefined,
+					message: message || undefined,
+					ipAddress: getClientAddress(),
+					userAgent: request.headers.get('user-agent') || undefined,
+					source: 'website'
+				});
+				
+				const savedSubmission = await newSubmission.save();
+				console.log('New submission created:', savedSubmission._id);
+				
+				return {
+					success: true,
+					message: 'Initial submission created successfully',
+					submissionId: savedSubmission._id.toString()
+				};
+			}
+			
+		} catch (error) {
+			console.error('Database error:', error);
+			return fail(500, {
+				error: 'Failed to save submission',
+				data: { firstName, lastName, email, phone, company, revenue, fundingType, message, creditScore }
 			});
 		}
-		
-		return {
-			success: true,
-			message: 'Form submitted successfully'
-		};
 	}
 };

@@ -1,9 +1,7 @@
 <script lang="ts">
   import Icon from "$lib/components/Icon.svelte";
   import Nav from "$lib/components/Nav.svelte";
-  import Input from "$lib/components/ui/input.svelte";
   import Label from "$lib/components/ui/label.svelte";
-  import Textarea from "$lib/components/ui/textarea.svelte";
   import Select from "$lib/components/ui/select.svelte";
   import SelectItem from "$lib/components/ui/select-item.svelte";
   import { enhance } from "$app/forms";
@@ -12,7 +10,7 @@
   const form = $props<{ form?: ActionData }>();
 
   // Form state
-  let formData = {
+  let formData = $state({
     firstName: "",
     lastName: "",
     email: "",
@@ -21,12 +19,204 @@
     revenue: "",
     fundingType: "",
     message: "",
-  };
+    creditScore: "",
+  });
+
+  // Quiz state
+  let currentQuestion = $state(0);
+  let isSubmitting = $state(false);
+  let submissionId = $state<string | null>(null);
+  
+  // UI state for success/error messages
+  let showSuccessMessage = $state(false);
+  let showErrorMessage = $state(false);
+  let errorMessage = $state('');
+
+  // Define questions structure
+  const questions = [
+    {
+      id: 'application',
+      title: "Request a Consultation",
+      subtitle: "Fill out the form below and we'll get back to you within 24 hours to discuss your funding options.",
+      type: 'form',
+      fields: [
+        {
+          id: 'firstName',
+          label: 'First Name',
+          type: 'text',
+          required: true,
+          placeholder: 'Enter your first name'
+        },
+        {
+          id: 'lastName',
+          label: 'Last Name',
+          type: 'text',
+          required: true,
+          placeholder: 'Enter your last name'
+        },
+        {
+          id: 'email',
+          label: 'Email',
+          type: 'email',
+          required: true,
+          placeholder: 'Enter your email address'
+        },
+        {
+          id: 'phone',
+          label: 'Phone Number',
+          type: 'tel',
+          required: false,
+          placeholder: 'Enter your phone number (optional)'
+        },
+        {
+          id: 'company',
+          label: 'Company Name',
+          type: 'text',
+          required: true,
+          placeholder: 'Enter your company name'
+        },
+        {
+          id: 'revenue',
+          label: 'Annual Revenue',
+          type: 'select',
+          required: false,
+          placeholder: 'Select revenue range',
+          options: [
+            { value: '150k-500k', label: '$150K - $500K' },
+            { value: '500k-1m', label: '$500K - $1M' },
+            { value: '1m-5m', label: '$1M - $5M' },
+            { value: '5m-10m', label: '$5M - $10M' },
+            { value: '10m+', label: '$10M+' }
+          ]
+        },
+        {
+          id: 'fundingType',
+          label: 'Funding Type Needed',
+          type: 'select',
+          required: false,
+          placeholder: 'Select funding type',
+          options: [
+            { value: 'credit-cards', label: 'Business Credit Cards' },
+            { value: 'line-of-credit', label: 'Line of Credit' },
+            { value: 'equipment', label: 'Equipment Financing' },
+            { value: 'working-capital', label: 'Working Capital' },
+            { value: 'growth-capital', label: 'Growth Capital' },
+            { value: 'not-sure', label: 'Not Sure' }
+          ]
+        },
+        {
+          id: 'message',
+          label: 'Tell us about your funding needs',
+          type: 'textarea',
+          required: false,
+          placeholder: 'Describe your business goals and funding requirements...'
+        }
+      ]
+    },
+    {
+      id: 'creditScore',
+      title: "What's your current credit score?",
+      subtitle: "This helps us find the best funding options for your situation.",
+      type: 'single-choice',
+      field: {
+        id: 'creditScore',
+        label: 'Credit Score Range',
+        type: 'radio',
+        required: true,
+        options: [
+          { value: 'excellent', label: 'Excellent (750+)', description: 'Outstanding credit history' },
+          { value: 'very-good', label: 'Very Good (700-749)', description: 'Above average credit' },
+          { value: 'good', label: 'Good (650-699)', description: 'Near or slightly above average' },
+          { value: 'fair', label: 'Fair (600-649)', description: 'Below average credit' },
+          { value: 'poor', label: 'Poor (Below 600)', description: 'Well below average credit' }
+        ]
+      }
+    }
+  ];
 
   // Handle input changes
   function handleInputChange(field: string, value: string) {
     formData = { ...formData, [field]: value };
   }
+
+  // Handle form submission with enhance
+  function handleEnhanceSubmit() {
+    return async ({ result, update }: { result: any, update: any }) => {
+      if (result.type === 'success' && result.data) {
+        // Store the submission ID from the response
+        if (result.data.submissionId) {
+          submissionId = result.data.submissionId;
+          console.log('Submission ID received:', submissionId);
+        }
+        
+        // If not the final step, advance to next question
+        if (currentQuestion < questions.length - 1) {
+          currentQuestion++;
+          console.log('Advanced to question:', currentQuestion);
+        } else {
+          // Final submission complete - show success state
+          console.log('Final submission completed!');
+          showSuccessMessage = true;
+        }
+      } else if (result.type === 'failure') {
+        // Handle submission errors
+        console.error('Submission failed:', result.data);
+        showErrorMessage = true;
+        errorMessage = result.data?.error || 'An error occurred during submission';
+      }
+      
+      // Always update the form state
+      await update();
+      isSubmitting = false;
+    };
+  }
+
+  // Handle continue button click - triggers form submission
+  function handleContinue() {
+    // Clear any previous error messages
+    showErrorMessage = false;
+    errorMessage = '';
+    
+    const currentQ = questions[currentQuestion];
+    
+    // Validate required fields for current question
+    let isValid = true;
+    
+    if (currentQ.type === 'form' && currentQ.fields) {
+      const requiredFields = currentQ.fields.filter(field => field.required);
+      isValid = requiredFields.every(field => {
+        const value = formData[field.id as keyof typeof formData];
+        return value && value.toString().trim() !== '';
+      });
+      
+      console.log('Form validation:', { requiredFields: requiredFields.map(f => f.id), isValid, formData });
+    } else if (currentQ.type === 'single-choice' && currentQ.field) {
+      if (currentQ.field.required) {
+        const value = formData[currentQ.field.id as keyof typeof formData];
+        isValid = !!(value && value.toString().trim() !== '');
+      }
+      
+      console.log('Single choice validation:', { fieldId: currentQ.field.id, isValid, value: formData[currentQ.field.id as keyof typeof formData] });
+    }
+    
+    if (!isValid) {
+      console.log('Validation failed, not proceeding');
+      return;
+    }
+
+    // Set submitting state and trigger form submission
+    isSubmitting = true;
+    console.log('Triggering form submission...');
+    
+    // Submit the form programmatically
+    const form = document.querySelector('form') as HTMLFormElement;
+    if (form) {
+      form.requestSubmit();
+    }
+  }
+
+  // Get current question data
+  const currentQuestionData = $derived(questions[currentQuestion]);
 </script>
 
 <div class="flex flex-col min-h-screen">
@@ -53,138 +243,213 @@
         <div class="lg:col-span-2">
           <div class="border-0 shadow-lg bg-white rounded-lg">
             <div class="p-6">
-              <h2 class="text-2xl font-semibold">Request a Consultation</h2>
-              <p class="text-slate-600">
-                Fill out the form below and we'll get back to you within 24 hours to discuss your funding options.
-              </p>
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h2 class="text-2xl font-semibold">{currentQuestionData.title}</h2>
+                  <p class="text-slate-600">{currentQuestionData.subtitle}</p>
+                </div>
+                {#if currentQuestion > 0}
+                  <div class="text-sm text-slate-500">
+                    {currentQuestion} of {questions.length - 1}
+                  </div>
+                {/if}
+              </div>
+              
+              <!-- Progress bar - only show after first question -->
+              {#if currentQuestion > 0}
+                <div class="w-full bg-slate-200 rounded-full h-2 mb-6">
+                  <div 
+                    class="bg-blue-600 h-2 rounded-full transition-all duration-300 ease-out"
+                    style="width: {((currentQuestion + 1) / questions.length) * 100}%"
+                  ></div>
+                </div>
+              {/if}
             </div>
+            
             <div class="px-6 pb-6">
-              <form method="POST" use:enhance class="space-y-6">
-                {#if form?.error}
-                  <div class="p-3 bg-red-100 text-red-700 rounded-md">
-                    {form.error}
-                  </div>
-                {/if}
-                
-                {#if form?.success}
-                  <div class="p-3 bg-green-100 text-green-700 rounded-md">
-                    {form.message}
-                  </div>
-                {/if}
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <Label for="firstName">First Name *</Label>
-                    <Input
-                      id="firstName"
-                      name="firstName"
-                      value={form?.data?.firstName || formData.firstName}
-                      required
-                      on:input={(e) => handleInputChange("firstName", e.currentTarget.value)}
-                    />
-                  </div>
-                  <div>
-                    <Label for="lastName">Last Name *</Label>
-                    <Input
-                      id="lastName"
-                      name="lastName"
-                      value={form?.data?.lastName || formData.lastName}
-                      required
-                      on:input={(e) => handleInputChange("lastName", e.currentTarget.value)}
-                    />
-                  </div>
+              {#if showErrorMessage}
+                <div class="p-3 bg-red-100 text-red-700 rounded-md mb-6">
+                  {errorMessage}
                 </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <Label for="email">Email *</Label>
-                    <Input
-                      id="email"
-                      name="email"
-                      type="email"
-                      value={form?.data?.email || formData.email}
-                      required
-                      on:input={(e) => handleInputChange("email", e.currentTarget.value)}
-                    />
-                  </div>
-                  <div>
-                    <Label for="phone">Phone Number</Label>
-                    <Input
-                      id="phone"
-                      name="phone"
-                      type="tel"
-                      value={form?.data?.phone || formData.phone}
-                      on:input={(e) => handleInputChange("phone", e.currentTarget.value)}
-                    />
-                  </div>
+              {/if}
+              
+              {#if form?.error}
+                <div class="p-3 bg-red-100 text-red-700 rounded-md mb-6">
+                  {form.error}
                 </div>
-
-                <div>
-                  <Label for="company">Company Name *</Label>
-                  <Input
-                    id="company"
-                    name="company"
-                    value={form?.data?.company || formData.company}
-                    required
-                    on:input={(e) => handleInputChange("company", e.currentTarget.value)}
-                  />
+              {/if}
+              
+              {#if form?.success}
+                <div class="p-3 bg-green-100 text-green-700 rounded-md mb-6">
+                  {form.message}
                 </div>
+              {/if}
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <Label for="revenue">Annual Revenue</Label>
-                    <Select 
-                      id="revenue" 
-                      name="revenue"
-                      value={form?.data?.revenue || formData.revenue}
-                      placeholder="Select revenue range"
-                      onValueChange={(value: string) => handleInputChange("revenue", value)}
+              {#if showSuccessMessage}
+                <!-- Success Message UI -->
+                <div class="text-center py-12">
+                  <div class="mx-auto flex items-center justify-center h-16 w-16 rounded-full bg-green-100 mb-6">
+                    <svg class="h-8 w-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                    </svg>
+                  </div>
+                  <h3 class="text-2xl font-semibold text-slate-900 mb-4">Application Submitted Successfully!</h3>
+                  <p class="text-slate-600 mb-6 max-w-md mx-auto">
+                    Thank you for your submission. Our team will review your application and get back to you within 24 hours.
+                  </p>
+                  <div class="space-y-2 text-sm text-slate-500">
+                    <p>Submission ID: <span class="font-mono font-medium">{submissionId}</span></p>
+                    <p>We've sent a confirmation email to <span class="font-medium">{formData.email}</span></p>
+                  </div>
+                  <div class="mt-8">
+                    <button
+                      type="button"
+                      on:click={() => { showSuccessMessage = false; currentQuestion = 0; submissionId = null; Object.keys(formData).forEach(key => formData[key as keyof typeof formData] = ''); }}
+                      class="inline-flex items-center px-6 py-3 border border-slate-300 text-base font-medium rounded-md text-slate-700 bg-white hover:bg-slate-50 transition-colors"
                     >
-                      <SelectItem value="150k-500k">$150K - $500K</SelectItem>
-                      <SelectItem value="500k-1m">$500K - $1M</SelectItem>
-                      <SelectItem value="1m-5m">$1M - $5M</SelectItem>
-                      <SelectItem value="5m-10m">$5M - $10M</SelectItem>
-                      <SelectItem value="10m+">$10M+</SelectItem>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label for="fundingType">Funding Type Needed</Label>
-                    <Select 
-                      id="fundingType" 
-                      name="fundingType"
-                      value={form?.data?.fundingType || formData.fundingType}
-                      placeholder="Select funding type"
-                      onValueChange={(value: string) => handleInputChange("fundingType", value)}
-                    >
-                      <SelectItem value="credit-cards">Business Credit Cards</SelectItem>
-                      <SelectItem value="line-of-credit">Line of Credit</SelectItem>
-                      <SelectItem value="equipment">Equipment Financing</SelectItem>
-                      <SelectItem value="working-capital">Working Capital</SelectItem>
-                      <SelectItem value="growth-capital">Growth Capital</SelectItem>
-                      <SelectItem value="not-sure">Not Sure</SelectItem>
-                    </Select>
+                      Submit Another Application
+                    </button>
                   </div>
                 </div>
+              {:else}
+                <!-- Question Content with Key Block for Transitions -->
+               {#key currentQuestion}
+                 <form method="POST" use:enhance={handleEnhanceSubmit} class="space-y-6 animate-fade-in">
+                   <!-- Hidden fields for tracking submission -->
+                   {#if submissionId}
+                     <input type="hidden" name="submissionId" value={submissionId} />
+                   {/if}
+                   <input type="hidden" name="stepType" value={currentQuestionData.id} />
+                   
+                   {#if currentQuestionData.type === 'form' && currentQuestionData.fields}
+                     <!-- Multi-field form layout -->
+                     <div class="space-y-6">
+                       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                         {#each currentQuestionData.fields.slice(0, 4) as field}
+                           <div>
+                             <Label for={field.id}>{field.label}{field.required ? ' *' : ''}</Label>
+                             <input
+                               id={field.id}
+                               name={field.id}
+                               type={field.type}
+                               value={formData[field.id as keyof typeof formData]}
+                               required={field.required}
+                               placeholder={field.placeholder}
+                               class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                               on:input={(e) => handleInputChange(field.id, e.currentTarget.value)}
+                             />
+                           </div>
+                         {/each}
+                       </div>
+                       
+                       {#each currentQuestionData.fields.slice(4) as field}
+                         <div>
+                           <Label for={field.id}>{field.label}{field.required ? ' *' : ''}</Label>
+                           {#if field.type === 'select'}
+                             <Select 
+                               id={field.id}
+                               name={field.id}
+                               value={formData[field.id as keyof typeof formData]}
+                               placeholder={field.placeholder}
+                               onValueChange={(value: string) => handleInputChange(field.id, value)}
+                             >
+                               {#each field.options || [] as option}
+                                 <SelectItem value={option.value}>{option.label}</SelectItem>
+                               {/each}
+                             </Select>
+                           {:else if field.type === 'textarea'}
+                             <textarea
+                               id={field.id}
+                               name={field.id}
+                               rows={4}
+                               value={formData[field.id as keyof typeof formData]}
+                               placeholder={field.placeholder}
+                               class="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                               on:input={(e) => handleInputChange(field.id, e.currentTarget.value)}
+                             ></textarea>
+                           {:else}
+                             <input
+                               id={field.id}
+                               name={field.id}
+                               type={field.type}
+                               value={formData[field.id as keyof typeof formData]}
+                               required={field.required}
+                               placeholder={field.placeholder}
+                               class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                               on:input={(e) => handleInputChange(field.id, e.currentTarget.value)}
+                             />
+                           {/if}
+                         </div>
+                       {/each}
+                     </div>
+                   {:else if currentQuestionData.type === 'single-choice' && currentQuestionData.field}
+                     <!-- Single choice radio button layout -->
+                     <div class="space-y-4">
+                       {#each currentQuestionData.field.options || [] as option}
+                         <label class="flex items-start space-x-4 p-4 border border-slate-200 rounded-lg hover:border-blue-300 hover:bg-blue-50 cursor-pointer transition-all duration-200 group">
+                           <input
+                             type="radio"
+                             name={currentQuestionData.field.id}
+                             value={option.value}
+                             bind:group={formData[currentQuestionData.field.id as keyof typeof formData]}
+                             on:change={() => handleInputChange(currentQuestionData.field.id, option.value)}
+                             class="mt-1 h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300"
+                           />
+                           <div class="flex-1">
+                             <div class="font-medium text-slate-900 group-hover:text-blue-900">{option.label}</div>
+                             {#if option.description}
+                               <div class="text-sm text-slate-500 group-hover:text-blue-700">{option.description}</div>
+                             {/if}
+                           </div>
+                         </label>
+                       {/each}
+                     </div>
+                   {/if}
 
-                <div>
-                  <Label for="message">Tell us about your funding needs</Label>
-                  <Textarea
-                    id="message"
-                    name="message"
-                    rows={4}
-                    value={form?.data?.message || formData.message}
-                    placeholder="Describe your business goals and funding requirements..."
-                    on:input={(e) => handleInputChange("message", e.currentTarget.value)}
-                  />
-                </div>
+                                     <div class="pt-4">
+                     {#if currentQuestion > 0}
+                       <div class="flex justify-start mb-4">
+                         <button
+                           type="button"
+                           on:click={() => currentQuestion--}
+                           class="inline-flex items-center px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-800 transition-colors"
+                         >
+                           <svg class="w-4 h-4 mr-2 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                           </svg>
+                           Back
+                         </button>
+                       </div>
+                     {/if}
 
-                <button
-                  type="submit"
-                  class="inline-flex w-full justify-center items-center rounded-md text-lg font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-slate-900 text-white hover:bg-slate-800 h-11 px-8 py-3"
-                >
-                  Submit Consultation Request
-                </button>
-              </form>
+                     <button
+                       type="button"
+                       on:click={handleContinue}
+                       disabled={isSubmitting}
+                       class="inline-flex w-full justify-center items-center rounded-md text-lg font-medium ring-offset-background transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-slate-900 text-white hover:bg-slate-800 hover:scale-105 h-11 px-8 py-3 group"
+                     >
+                       {#if isSubmitting}
+                         <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                           <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                           <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                         </svg>
+                         Submitting...
+                       {:else if currentQuestion < questions.length - 1}
+                         Continue
+                         <svg class="w-5 h-5 ml-2 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                         </svg>
+                       {:else}
+                         Submit Application
+                         <svg class="w-5 h-5 ml-2 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                         </svg>
+                       {/if}
+                     </button>
+                   </div>
+                </form>
+              {/key}
+              {/if}
             </div>
           </div>
         </div>
@@ -203,7 +468,7 @@
                 <div>
                   <h4 class="font-semibold text-slate-900">Phone</h4>
                   <p class="text-slate-600">Call us for immediate assistance</p>
-                  <p class="text-blue-600 font-medium">(555) 123-4567</p>
+                  <p class="text-blue-600 font-medium">(781) 874-4380</p>
                 </div>
               </div>
 
@@ -307,3 +572,20 @@
     </div>
   </footer>
 </div>
+
+<style>
+  .animate-fade-in {
+    animation: fadeIn 0.3s ease-in-out;
+  }
+  
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+</style>
