@@ -593,7 +593,7 @@
                 <div>
                   <h4 class="font-semibold text-slate-900">Email</h4>
                   <p class="text-slate-600">Send us your questions</p>
-                  <p class="text-green-600 font-medium">info@peconsulting.com</p>
+                  <p class="text-green-600 font-medium">info@abreu.partners</p>
                 </div>
               </div>
 
