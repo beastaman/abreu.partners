@@ -1,8 +1,8 @@
 import mongoose, { Schema, Document } from 'mongoose';
-import { env } from '$env/dynamic/private';
+import { MONGODB_URI } from '$env/static/private';
 
 // Connect to MongoDB
-mongoose.connect(env.MONGODB_URI)
+mongoose.connect(MONGODB_URI)
     .then(() => console.log('Connected to MongoDB'))
     .catch((err: Error) => console.error('MongoDB connection error:', err));
 
