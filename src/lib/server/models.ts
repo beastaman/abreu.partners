@@ -38,6 +38,7 @@ export enum NegativeMarks {
   BANKRUPTCY = 'bankruptcy',
   REPOSSESSION = 'repossession',
   FORECLOSURE = 'foreclosure',
+  LATE_PAYMENTS = 'late-payments',
   MULTIPLE = 'multiple'
 }
 
@@ -277,12 +278,13 @@ submissionSchema.methods.getRevenueDisplay = function(this: ISubmission): string
 
 // Method to get negative marks display text
 submissionSchema.methods.getNegativeMarksDisplay = function(this: ISubmission): string {
-  const negativeMarksLabels = {
+  const negativeMarksLabels: Record<NegativeMarks, string> = {
     [NegativeMarks.NONE]: 'No negative marks',
     [NegativeMarks.COLLECTIONS]: 'Collections',
     [NegativeMarks.BANKRUPTCY]: 'Bankruptcy',
     [NegativeMarks.REPOSSESSION]: 'Repossession',
     [NegativeMarks.FORECLOSURE]: 'Foreclosure',
+    [NegativeMarks.LATE_PAYMENTS]: 'Late Payments',
     [NegativeMarks.MULTIPLE]: 'Multiple issues'
   };
   return this.negativeMarks ? negativeMarksLabels[this.negativeMarks as NegativeMarks] : 'Not provided';

@@ -99,14 +99,6 @@
           <Icon name="Building" class="w-5 h-5 mr-2" />
           Back to Home
         </a>
-        
-        <!-- <a 
-          href="/contact"
-          class="inline-flex items-center justify-center rounded-lg text-lg font-medium border-2 border-slate-300 bg-white text-slate-900 hover:bg-slate-50 h-14 px-8 py-4 transition-all duration-200"
-        >
-          <Icon name="Mail" class="w-5 h-5 mr-2" />
-          Contact Support
-        </a> -->
       </div>
       
       <!-- Helpful Links -->

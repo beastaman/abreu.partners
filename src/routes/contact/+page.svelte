@@ -156,6 +156,7 @@
           { value: 'bankruptcy', label: 'Bankruptcy', description: 'Chapter 7 or Chapter 13 bankruptcy' },
           { value: 'repossession', label: 'Repossession', description: 'Vehicle or property repossession' },
           { value: 'foreclosure', label: 'Foreclosure', description: 'Home foreclosure' },
+          { value: 'late-payments', label: 'Late Payments', description: 'History of late payments on credit accounts' },
           { value: 'multiple', label: 'Multiple issues', description: 'More than one type of negative mark' }
         ]
       }
