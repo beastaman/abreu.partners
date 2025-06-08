@@ -1,6 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import type { Actions } from './$types'; 
 import { Submission } from '$lib/server/models';
+import { emailService } from '$lib/server/email';
 
 export const actions: Actions = {
 	default: async ({ request, getClientAddress }) => {
@@ -110,6 +111,43 @@ export const actions: Actions = {
 				
 				const savedSubmission = await newSubmission.save();
 				console.log('New submission created:', savedSubmission._id);
+				
+				// Send confirmation and notification emails
+				try {
+					const emailData = {
+						firstName: savedSubmission.firstName,
+						lastName: savedSubmission.lastName,
+						email: savedSubmission.email,
+						company: savedSubmission.company,
+						submissionId: savedSubmission._id.toString(),
+						revenue: savedSubmission.revenue,
+						fundingType: savedSubmission.fundingType,
+						message: savedSubmission.message,
+						phone: savedSubmission.phone
+					};
+					
+					// Send both emails asynchronously (don't wait for completion to avoid blocking user)
+					emailService.sendAllEmails(emailData).then((results) => {
+						console.log('Email sending results:', results);
+						if (results.confirmation.success) {
+							console.log('✅ Confirmation email sent to:', savedSubmission.email);
+						} else {
+							console.error('❌ Failed to send confirmation email:', results.confirmation.error);
+						}
+						
+						if (results.internal.success) {
+							console.log('✅ Internal notification sent');
+						} else {
+							console.error('❌ Failed to send internal notification:', results.internal.error);
+						}
+					}).catch((error) => {
+						console.error('Email service error:', error);
+					});
+					
+				} catch (emailError) {
+					// Log email errors but don't block the submission response
+					console.error('Email sending failed:', emailError);
+				}
 				
 				return {
 					success: true,
