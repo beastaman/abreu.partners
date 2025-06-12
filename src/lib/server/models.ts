@@ -123,7 +123,7 @@ const submissionSchema = new Schema<ISubmission>({
     required: [true, 'Email is required'],
     trim: true,
     lowercase: true,
-    match: [/^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/, 'Please enter a valid email'],
+    match: [/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z0-9-]{2,}$/, 'Please enter a valid email'],
     maxlength: [100, 'Email cannot exceed 100 characters']
   },
   phone: {
@@ -327,8 +327,237 @@ submissionSchema.statics.findRecent = function(days: number = 7) {
   return this.find({ submittedAt: { $gte: cutoffDate } }).sort({ submittedAt: -1 });
 };
 
-// Create and export the model
-export const Submission = mongoose.models.Submission || mongoose.model<ISubmission>('Submission', submissionSchema);
+// User Schema for Authentication
+export enum UserRole {
+  ADMIN = 'admin',
+  MANAGER = 'manager',
+  AGENT = 'agent'
+}
 
-// Type export for use in other files
+export interface IUser extends Document {
+  username: string;
+  email: string;
+  password: string; // This will be hashed
+  role: UserRole;
+  isActive: boolean;
+  lastLoginAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const userSchema = new Schema<IUser>({
+  username: {
+    type: String,
+    required: [true, 'Username is required'],
+    unique: true,
+    trim: true,
+    minlength: [3, 'Username must be at least 3 characters'],
+    maxlength: [30, 'Username cannot exceed 30 characters'],
+    match: [/^[a-zA-Z0-9_-]+$/, 'Username can only contain letters, numbers, underscores and hyphens']
+  },
+  email: {
+    type: String,
+    required: [true, 'Email is required'],
+    unique: true,
+    trim: true,
+    lowercase: true,
+    match: [/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z0-9-]{2,}$/, 'Please enter a valid email'],
+    maxlength: [100, 'Email cannot exceed 100 characters']
+  },
+  password: {
+    type: String,
+    required: [true, 'Password is required'],
+    minlength: [6, 'Password must be at least 6 characters']
+  },
+  role: {
+    type: String,
+    enum: Object.values(UserRole),
+    default: UserRole.AGENT,
+    required: true
+  },
+  isActive: {
+    type: Boolean,
+    default: true,
+    required: true
+  },
+  lastLoginAt: {
+    type: Date
+  }
+}, {
+  timestamps: true,
+  collection: 'users'
+});
+
+// Indexes for user schema
+userSchema.index({ username: 1 }, { unique: true });
+userSchema.index({ email: 1 }, { unique: true });
+userSchema.index({ role: 1 });
+userSchema.index({ isActive: 1 });
+
+// Session Schema for tracking user sessions and page visits
+export interface IPageVisit {
+  path: string;
+  timestamp: Date;
+  userAgent?: string;
+  referrer?: string;
+}
+
+export interface ISession extends Document {
+  sessionId: string;
+  userId?: mongoose.Types.ObjectId;
+  isAuthenticated: boolean;
+  userAgent?: string;
+  ipAddress?: string;
+  
+  // Page tracking
+  pageVisits: IPageVisit[];
+  currentPage?: string;
+  entryPage?: string;
+  
+  // Session metadata
+  createdAt: Date;
+  lastAccessedAt: Date;
+  expiresAt: Date;
+}
+
+const pageVisitSchema = new Schema<IPageVisit>({
+  path: {
+    type: String,
+    required: true,
+    maxlength: [500, 'Path too long']
+  },
+  timestamp: {
+    type: Date,
+    default: Date.now,
+    required: true
+  },
+  userAgent: {
+    type: String,
+    maxlength: [500, 'User agent string too long']
+  },
+  referrer: {
+    type: String,
+    maxlength: [500, 'Referrer too long']
+  }
+}, { _id: false });
+
+const sessionSchema = new Schema<ISession>({
+  sessionId: {
+    type: String,
+    required: true,
+    unique: true,
+    index: true
+  },
+  userId: {
+    type: Schema.Types.ObjectId,
+    ref: 'User',
+    index: true
+  },
+  isAuthenticated: {
+    type: Boolean,
+    default: false,
+    required: true,
+    index: true
+  },
+  userAgent: {
+    type: String,
+    maxlength: [500, 'User agent string too long']
+  },
+  ipAddress: {
+    type: String,
+    maxlength: [45, 'IP address invalid'] // IPv6 max length
+  },
+  
+  // Page tracking
+  pageVisits: [pageVisitSchema],
+  currentPage: {
+    type: String,
+    maxlength: [500, 'Page path too long']
+  },
+  entryPage: {
+    type: String,
+    maxlength: [500, 'Entry page path too long']
+  },
+  
+  // Session metadata
+  createdAt: {
+    type: Date,
+    default: Date.now,
+    required: true
+  },
+  lastAccessedAt: {
+    type: Date,
+    default: Date.now,
+    required: true,
+    index: true
+  },
+  expiresAt: {
+    type: Date,
+    required: true,
+    index: { expireAfterSeconds: 0 } // MongoDB TTL index
+  }
+}, {
+  collection: 'sessions'
+});
+
+// Additional indexes for session schema
+sessionSchema.index({ expiresAt: 1 }); // TTL index for automatic cleanup
+sessionSchema.index({ userId: 1, isAuthenticated: 1 });
+sessionSchema.index({ lastAccessedAt: -1 });
+sessionSchema.index({ 'pageVisits.timestamp': -1 });
+
+// Pre-save middleware to update lastAccessedAt
+sessionSchema.pre('save', function(this: ISession, next: () => void) {
+  this.lastAccessedAt = new Date();
+  next();
+});
+
+// Method to add page visit
+sessionSchema.methods.addPageVisit = function(this: ISession, path: string, userAgent?: string, referrer?: string) {
+  const visit: IPageVisit = {
+    path,
+    timestamp: new Date(),
+    userAgent,
+    referrer
+  };
+  
+  this.pageVisits.push(visit);
+  this.currentPage = path;
+  
+  // Set entry page if this is the first visit
+  if (!this.entryPage) {
+    this.entryPage = path;
+  }
+  
+  // Keep only last 100 visits to prevent document size issues
+  if (this.pageVisits.length > 100) {
+    this.pageVisits = this.pageVisits.slice(-100);
+  }
+};
+
+// Method to extend session expiry
+sessionSchema.methods.extendSession = function(this: ISession, hours: number = 24) {
+  const now = new Date();
+  this.expiresAt = new Date(now.getTime() + (hours * 60 * 60 * 1000));
+  this.lastAccessedAt = now;
+};
+
+// Static method to clean expired sessions
+sessionSchema.statics.cleanExpiredSessions = function() {
+  return this.deleteMany({ expiresAt: { $lt: new Date() } });
+};
+
+// Static method to get session with user data
+sessionSchema.statics.findWithUser = function(sessionId: string) {
+  return this.findOne({ sessionId }).populate('userId');
+};
+
+// Create and export the models
+export const Submission = mongoose.models.Submission || mongoose.model<ISubmission>('Submission', submissionSchema);
+export const User = mongoose.models.User || mongoose.model<IUser>('User', userSchema);
+export const Session = mongoose.models.Session || mongoose.model<ISession>('Session', sessionSchema);
+
+// Type exports for use in other files
 export type SubmissionType = ISubmission;
+export type UserType = IUser;
+export type SessionType = ISession;

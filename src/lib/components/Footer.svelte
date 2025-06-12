@@ -40,7 +40,7 @@
         </div>
       </div>
       <div class="border-t border-slate-800 mt-8 pt-8 text-center">
-        <p class="text-slate-400">© 2024 Abreu & Partners. All rights reserved.</p>
+        <p class="text-slate-400">© 2025 Abreu & Partners. All rights reserved.</p>
       </div>
     </div>
 </footer>
