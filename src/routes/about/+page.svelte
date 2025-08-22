@@ -73,6 +73,69 @@
     </div>
   </section>
 
+  <!-- Leadership Section -->
+  <section class="py-20 bg-slate-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-16">
+        <h2 class="text-3xl font-bold text-slate-900 sm:text-4xl">Leadership</h2>
+        <p class="mt-4 text-xl text-slate-600">Meet the visionary behind our success</p>
+      </div>
+      
+      <div class="max-w-4xl mx-auto">
+        <div class="bg-white rounded-2xl shadow-xl overflow-hidden">
+          <div class="lg:flex">
+            <!-- Image Section -->
+            <div class="lg:w-1/3">
+              <div class="h-64 lg:h-full bg-gradient-to-br from-blue-50 to-slate-100 flex items-center justify-center p-8">
+                <img
+                  src="/headshot.JPEG"
+                  alt="CEO and President"
+                  class="w-48 h-48 lg:w-full lg:h-full lg:max-w-sm lg:max-h-80 object-cover rounded-xl shadow-lg"
+                />
+              </div>
+            </div>
+            
+            <!-- Content Section -->
+            <div class="lg:w-2/3 p-8 lg:p-12">
+              <div class="mb-6">
+                <h3 class="text-2xl lg:text-3xl font-bold text-slate-900 mb-2">Carlos Abreu</h3>
+                <p class="text-lg text-blue-600 font-semibold">CEO & President</p>
+              </div>
+              
+              <div class="prose prose-lg text-slate-700">
+                <p class="mb-6">
+                  With over a decade of experience in financial services and business consulting, Carlos Abreu 
+                  founded Abreu & Partners with a clear vision: to democratize access to capital for entrepreneurs 
+                  and growing businesses across all industries.
+                </p>
+                
+                <p class="mb-6">
+                  Carlos brings a unique combination of strategic thinking and hands-on execution, having personally 
+                  guided over 162 clients through the complex landscape of business funding. His expertise spans 
+                  traditional banking, alternative lending, and specialized financing solutions for high-risk industries.
+                </p>
+                
+                <p class="mb-6">
+                  Under his leadership, Abreu & Partners has established partnerships with leading financial institutions 
+                  and developed innovative funding strategies that have helped businesses secure millions in capital, 
+                  often with favorable terms including 0% interest for the first 12 months.
+                </p>
+                
+                <div class="bg-blue-50 rounded-lg p-6 mt-8">
+                  <blockquote class="text-lg italic text-slate-700">
+                    "Every business has the potential to thrive with the right financial foundation. Our role is to 
+                    unlock that potential by connecting entrepreneurs with the capital they need to turn their vision into reality."
+                  </blockquote>
+                  <cite class="block mt-4 text-sm font-semibold text-blue-600">— Carlos Abreu, CEO & President</cite>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- Stats Section -->
   <section class="py-20 bg-slate-50">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
