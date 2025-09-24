@@ -98,19 +98,19 @@
             <!-- Content Section -->
             <div class="lg:w-2/3 p-8 lg:p-12">
               <div class="mb-6">
-                <h3 class="text-2xl lg:text-3xl font-bold text-slate-900 mb-2">Carlos Abreu</h3>
+                <h3 class="text-2xl lg:text-3xl font-bold text-slate-900 mb-2">DAVID Abreu</h3>
                 <p class="text-lg text-blue-600 font-semibold">CEO & President</p>
               </div>
               
               <div class="prose prose-lg text-slate-700">
                 <p class="mb-6">
-                  With over a decade of experience in financial services and business consulting, Carlos Abreu 
+                  With over a decade of experience in financial services and business consulting, David Abreu 
                   founded Abreu & Partners with a clear vision: to democratize access to capital for entrepreneurs 
                   and growing businesses across all industries.
                 </p>
                 
                 <p class="mb-6">
-                  Carlos brings a unique combination of strategic thinking and hands-on execution, having personally 
+                  David brings a unique combination of strategic thinking and hands-on execution, having personally 
                   guided over 162 clients through the complex landscape of business funding. His expertise spans 
                   traditional banking, alternative lending, and specialized financing solutions for high-risk industries.
                 </p>
@@ -126,7 +126,7 @@
                     "Every business has the potential to thrive with the right financial foundation. Our role is to 
                     unlock that potential by connecting entrepreneurs with the capital they need to turn their vision into reality."
                   </blockquote>
-                  <cite class="block mt-4 text-sm font-semibold text-blue-600">— Carlos Abreu, CEO & President</cite>
+                  <cite class="block mt-4 text-sm font-semibold text-blue-600">— David Abreu, CEO & President</cite>
                 </div>
               </div>
             </div>
