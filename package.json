@@ -28,6 +28,7 @@
 		"@types/nodemailer": "^6.4.17",
 		"bcryptjs": "^3.0.2",
 		"lucide": "^0.511.0",
+		"lucide-svelte": "^0.555.0",
 		"mailersend": "^2.6.0",
 		"mongoose": "^8.15.1",
 		"nanoid": "^5.1.5",

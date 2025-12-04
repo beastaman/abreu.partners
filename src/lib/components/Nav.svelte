@@ -80,6 +80,12 @@
           >
             Services
           </a>
+                    <a
+            href="/partners"
+            class="text-slate-600 hover:text-blue-600 px-3 py-2 text-sm font-medium transition-colors"
+          >
+            Partners
+          </a>
           <a
             href="/contact"
             class="text-slate-600 hover:text-blue-600 px-3 py-2 text-sm font-medium transition-colors"
